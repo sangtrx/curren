@@ -1,6 +1,6 @@
 {
   "authority": "woodsbot-system:telegram-initial-delivery+historical-legacy",
-  "count": 139,
+  "count": 141,
   "ids": [
     "sig_0192260622b2aa0b65b3e297",
     "sig_01afb540fa7b4bf1d0dfd9f1",
@@ -40,6 +40,7 @@
     "sig_4b916dfea461c1d268d59ced",
     "sig_4d030e3baa3a371a87866b60",
     "sig_4ebe901bfce630641a3762cd",
+    "sig_4f0bfd369afa1cea8c22694f",
     "sig_4fedcbd127df31688e177ec2",
     "sig_50290e778e60de83f40e84e6",
     "sig_519bffd8f73c59086a54198f",
@@ -70,6 +71,7 @@
     "sig_7ccd86d8374bb518e60a092e",
     "sig_7e7ea6017099cc696c3aa68f",
     "sig_7f1af6ff9fda0c117c9c0f38",
+    "sig_84a417a6aa38446037a833ac",
     "sig_86a5d0a7ae5f891530f6e4f1",
     "sig_86a8f604acef732428e95ee0",
     "sig_86b67dbc2bd798072e02d1ea",
@@ -142,11 +144,11 @@
     "sig_fc1e82d2d4dd5f54f74bae33",
     "sig_fc351b2075eb4257211aea6b"
   ],
-  "ids_sha256": "7e256d9e421f022d03d162715caad9d4e8423e52d7a655217f3166e29987602b",
+  "ids_sha256": "7dd91315c0c529912aabac639d57811940cd3151ebd446e2377d62e1b336cf7c",
   "legacy_mapping_only_triplets": 0,
-  "provider_proved_triplets": 141,
+  "provider_proved_triplets": 143,
   "schema": "curren.public.accepted-telegram-signals.v1",
-  "source_delivered_count": 141,
+  "source_delivered_count": 143,
   "source_quarantined_count": 2,
-  "updated_at": "2026-12-04T23:00:17.456032+00:00"
+  "updated_at": "2026-12-05T00:15:08.095023+00:00"
 }
