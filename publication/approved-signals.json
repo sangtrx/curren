@@ -1,6 +1,6 @@
 {
   "authority": "woodsbot-system:telegram-initial-delivery+historical-legacy",
-  "count": 144,
+  "count": 145,
   "ids": [
     "sig_0192260622b2aa0b65b3e297",
     "sig_01afb540fa7b4bf1d0dfd9f1",
@@ -68,6 +68,7 @@
     "sig_71cc30094baa55f3e780f773",
     "sig_73c479c62c129fae1cf2e621",
     "sig_746b4049a205826dda65beb1",
+    "sig_76267e3753ddd7308afb2f37",
     "sig_76b2727955d30bd839c74b42",
     "sig_7ccd86d8374bb518e60a092e",
     "sig_7e7ea6017099cc696c3aa68f",
@@ -147,11 +148,11 @@
     "sig_fc1e82d2d4dd5f54f74bae33",
     "sig_fc351b2075eb4257211aea6b"
   ],
-  "ids_sha256": "859e9c31f476e92e3b4ba0aa26a083a97f605fc7121d34e7428e44fddcee9bc9",
+  "ids_sha256": "409ef3c1854986ce5ad7c8363d4a648f781da9638b28640429e0330379f30f25",
   "legacy_mapping_only_triplets": 0,
-  "provider_proved_triplets": 146,
+  "provider_proved_triplets": 147,
   "schema": "curren.public.accepted-telegram-signals.v1",
-  "source_delivered_count": 146,
+  "source_delivered_count": 147,
   "source_quarantined_count": 2,
-  "updated_at": "2026-12-06T10:30:26.874297+00:00"
+  "updated_at": "2026-12-07T08:45:06.784505+00:00"
 }
