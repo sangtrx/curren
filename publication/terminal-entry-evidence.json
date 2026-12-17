@@ -1,7 +1,7 @@
 {
   "approved_ids_sha256": "214b3af4ceeb5c8de8d8abc396ba8bd126f9cda66f111f600213f4c46bfcfccf",
   "authority": "woodsbot-system:terminal-entry-evidence",
-  "count": 129,
+  "count": 130,
   "rows": [
     {
       "entry_hit_at": "2026-05-26 14:30:00+00:00",
@@ -996,6 +996,14 @@
       "side": "long"
     },
     {
+      "entry_hit_at": "2026-12-17 15:45:00.000000",
+      "entry_price": 0.01206,
+      "id": "sig_ec3b8328557b8295650bf676",
+      "initial_stop_price": 0.01130461,
+      "published_at": "2026-12-17 15:45:00.000000",
+      "side": "long"
+    },
+    {
       "entry_hit_at": "2026-10-12 18:30:00.000000",
       "entry_price": 0.004076,
       "id": "sig_ef93058277d9b3d2fcad25ec",
@@ -1037,5 +1045,5 @@
     }
   ],
   "schema": "curren.public.terminal-entry-evidence.v1",
-  "updated_at": "2026-12-17T16:00:13.389099+00:00"
+  "updated_at": "2026-12-17T17:00:08.856928+00:00"
 }
