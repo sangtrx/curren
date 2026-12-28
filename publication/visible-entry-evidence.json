@@ -1,5 +1,5 @@
 {
-  "approved_ids_sha256": "9e7b88b944807a0f1b3f9e68503579ee21e2031beabf704ab9372d865561d49a",
+  "approved_ids_sha256": "a9460c6e5e968481660ef40c93624010bbb7c832298f0b5e11a46363c9873f18",
   "authority": "woodsbot-system:visible-entry-evidence",
   "count": 144,
   "rows": [
@@ -1157,5 +1157,5 @@
     }
   ],
   "schema": "curren.public.visible-entry-evidence.v1",
-  "updated_at": "2026-12-28T12:54:28.296982+00:00"
+  "updated_at": "2026-12-28T17:51:17.073200+00:00"
 }
