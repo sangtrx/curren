@@ -238,7 +238,11 @@ def main() -> None:
 
     host = os.getenv("CURREN_API_HOST", "127.0.0.1")
     port = int(os.getenv("CURREN_API_PORT", "8000"))
-    uvicorn.run(create_app(), host=host, port=port, log_level=os.getenv("CURREN_LOG_LEVEL", "info"))
+    # Curren's rate-limit policy must see the real transport peer. Do not let
+    # Uvicorn independently rewrite it from caller-supplied forwarding headers.
+    uvicorn.run(
+        create_app(), host=host, port=port, log_level=os.getenv("CURREN_LOG_LEVEL", "info"), proxy_headers=False
+    )
 
 
 def _request_rate_limit(
