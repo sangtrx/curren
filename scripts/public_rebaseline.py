@@ -140,7 +140,7 @@ def check_catalog(snapshot: Snapshot, expected_hash: str) -> None:
     require({f["table"].removeprefix("public.") for f in fks} == CHILDREN
             and len(fks) == len(CHILDREN)
             and all(f["delete_action"] == "c" for f in fks), "unexpected referencing foreign key")
-    migration = (ROOT / "supabase/migrations/20260927090000_publication_ingest_parity.sql").read_text()
+    migration = (ROOT / "supabase/migrations/20260927115018_publication_ingest_parity.sql").read_text()
     body = migration.split("as $$", 1)[1].split("$$;", 1)[0]
     functions = snapshot.catalog.get("functions", [])
     require(len(functions) == 1 and functions[0]["body"] == body, "ingest function source drift")
