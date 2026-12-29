@@ -31,7 +31,7 @@ def row(signal_id="synthetic_corrected", **changes):
 
 
 def catalog():
-    body = (REPO / "supabase/migrations/20260927090000_publication_ingest_parity.sql").read_text().split("as $$", 1)[1].split("$$;", 1)[0]
+    body = (REPO / "supabase/migrations/20260927115018_publication_ingest_parity.sql").read_text().split("as $$", 1)[1].split("$$;", 1)[0]
     return {"triggers": [], "functions": [{"body": body}],
             "foreign_keys": [{"table": name, "delete_action": "c"} for name in sorted(tool.CHILDREN)]}
 
@@ -164,7 +164,7 @@ def database():
         db.sql((REPO / "tests/supabase_bridge/baseline.sql").read_text() +
                "create table signal_targets(id bigint primary key, signal_id text references signals(id) on delete cascade);" +
                "create table signal_lifecycle(id bigint primary key, signal_id text references signals(id) on delete cascade);" +
-               (REPO / "supabase/migrations/20260927090000_publication_ingest_parity.sql").read_text())
+               (REPO / "supabase/migrations/20260927115018_publication_ingest_parity.sql").read_text())
         yield db
     finally:
         subprocess.run(["docker", "rm", "-f", name], check=True, capture_output=True, timeout=300)
