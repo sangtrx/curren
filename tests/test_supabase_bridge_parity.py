@@ -36,7 +36,7 @@ pytestmark = pytest.mark.skipif(
 
 REPO = Path(__file__).resolve().parents[1]
 MIGRATION = REPO / "supabase" / "migrations" / "20260927115018_publication_ingest_parity.sql"
-BASELINE = REPO / "tests" / "supabase_bridge" / "baseline.sql"
+BASELINE = REPO / "tests" / "supabase_bridge" / "roles.sql"
 MIGRATIONS = REPO / "supabase" / "migrations"
 INITIAL = MIGRATIONS / "20260905111608_create_curren_public_read_model.sql"
 HARDEN = MIGRATIONS / "20260907202242_harden_curren_public_read_model_v2.sql"
