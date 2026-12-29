@@ -63,8 +63,10 @@ def _jwt(role: str) -> str:
     return f"{signing_input}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
 
 
-def _docker(*args: str, stdin: bytes | None = None, check: bool = True) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(["docker", *args], input=stdin, capture_output=True, check=check, timeout=300)
+def _docker(
+    *args: str, stdin: bytes | None = None, check: bool = True, env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(["docker", *args], input=stdin, capture_output=True, check=check, timeout=300, env=env)
 
 
 class Replica:
@@ -413,3 +415,68 @@ def test_migration_refuses_when_anon_can_read_signal_rows(replica: Replica) -> N
 
 def _instant(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
+
+
+def test_packaged_api_compose_is_loopback_only_and_survives_recreate() -> None:
+    """Build the shipping image, exercise real HTTP, and prove volume persistence."""
+    suffix = uuid.uuid4().hex[:12]
+    project = f"crn-api-smoke-{suffix}"
+    revision = f"smoke-{suffix}"
+    image = f"curren-api:{revision}"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CURREN_", "COMPOSE_"))}
+    env.update(
+        CURREN_RELEASE_SHA=revision,
+        CURREN_BIND_ADDRESS="127.0.0.1",
+        CURREN_HOST_PORT="0",
+        CURREN_PUBLIC_DELAY_SECONDS="1800",
+        CURREN_INGEST_TOKEN=INGEST_TOKEN,
+        CURREN_API_KEYS_JSON=json.dumps({"synthetic-premium-key": "premium"}),
+    )
+
+    def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[bytes]:
+        return _docker(
+            "compose", "--project-name", project, "--env-file", "/dev/null",
+            "--file", str(REPO / "compose.yaml"), *args, check=check, env=env,
+        )
+
+    def url() -> str:
+        address = compose("port", "api", "8000").stdout.decode().strip()
+        assert address.startswith("127.0.0.1:"), address
+        return f"http://{address}"
+
+    headers = {"Authorization": f"Bearer {INGEST_TOKEN}"}
+    read_headers = {"Authorization": "Bearer synthetic-premium-key"}
+    signal_id = "crn_packaged_api_smoke"
+    try:
+        compose("build", "api")
+        compose("up", "-d", "--no-build", "--wait", "api")
+        container = compose("ps", "-q", "api").stdout.decode().strip()
+        assert container
+        metadata = _docker(
+            "inspect", "--format",
+            '{{.Config.User}} {{index .Config.Labels "org.opencontainers.image.revision"}}',
+            container,
+        ).stdout.decode().strip()
+        assert metadata == f"curren {revision}"
+        with httpx.Client(base_url=url(), timeout=10) as client:
+            assert client.get("/healthz").json() == {"status": "ok"}
+            batch = {"source": "synthetic-package-smoke", "generated_at": _t(30), "signals": [_signal(signal_id)]}
+            assert client.post("/internal/v1/publications", json=batch).status_code == 401
+            assert client.post("/internal/v1/publications", json=batch, headers=headers).status_code == 200
+            assert client.get(f"/v1/signals/{signal_id}").json()["entry"] is None
+            assert client.get(f"/v1/signals/{signal_id}", headers=read_headers).json()["entry"] == 2500
+            assert client.get("/v1/signals", headers={"Authorization": "Bearer invalid-smoke"}).status_code == 401
+            batch["generated_at"] = _t(61)
+            batch["signals"] = [_closed(signal_id=signal_id)]
+            assert client.post("/internal/v1/publications", json=batch, headers=headers).status_code == 200
+            assert client.get(f"/v1/signals/{signal_id}/verification").json()["outcome_verified"] is True
+
+        compose("up", "-d", "--no-build", "--force-recreate", "--wait", "api")
+        with httpx.Client(base_url=url(), timeout=10) as client:
+            assert client.get("/healthz").status_code == 200
+            results = client.get("/v1/results").json()["items"]
+            assert [item["id"] for item in results] == [signal_id]
+            assert client.get(f"/v1/signals/{signal_id}/verification").json()["outcome_verified"] is True
+    finally:
+        compose("down", "--volumes", "--remove-orphans", check=False)
+        _docker("image", "rm", image, check=False)
