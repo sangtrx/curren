@@ -34,10 +34,10 @@ search-index snippets, generated summaries, or historical Linear/SAN records.
 ## Workflow authority
 
 GitHub Issues in `private planning workspace` are the only durable task/workflow authority. Put task status,
-checkpoints, blockers, next actions, user gates, active execution/session/worktree references, writer
-ownership, and acceptance evidence there. GitHub repositories/PRs/commits remain source/artifact
-authority. claude.ai project threads are the orchestrator and source writers; BigLinux and other hosts are bounded
-execution infrastructure (Alpha is retired and down).
+checkpoints, blockers, next actions, user gates, active execution/session/worktree references, scoped
+coordination, and acceptance evidence there. GitHub repositories/PRs/commits remain source/artifact
+authority. Authorized web sessions (ChatGPT Web by default) coordinate source work; BigLinux and other hosts are bounded
+execution infrastructure.
 
 Linear is retired and read-only historical only. Do not create, update, comment on, checkpoint, or route
 active work through Linear. Historical `SAN-*`/Linear references in dated internal planning or delivery packets
@@ -59,23 +59,24 @@ exchange/account secrets into this public repository.
 
 ## Coding/control path
 
-Normal source work is claude.ai/GitHub-first:
+Normal source work is GitHub-first:
 
 ```text
-claude.ai project thread + GitHub -> candidate branch / exact pushed SHA
+authorized web session + GitHub -> isolated candidate branch / exact pushed SHA
                      -> SentinelX on Big Linux for build/test/runtime evidence
-                     -> no Orca or Codex worker (retired 5 Oct 2026)
+                     -> supported exact-SHA checks and PR merge
 ```
 
 GitHub is durable source authority. Big Linux keeps a canonical checkout synchronized safely with
 GitHub, fast-forwarding only clean non-ahead `main`; dirty/diverged local work is preserved. Big Linux
 is an exact-SHA execution and verification host, not a source writer.
 
-When claude.ai needs structural code context before merge, the shared infrastructure may fetch the
-exact feature-branch SHA into one reusable GitNexus shadow analysis checkout. This does not create a
-second source writer. There is no Orca or Codex worker: one claude.ai project thread owns the writer
-lease for an objective until it pushes its result, and a separate thread or fresh-context subagent
-reviews. Record that live ownership on the current GitHub Issue and clear it when the thread ends.
+Ordinary source development uses unique isolated branches from current main, with no routine
+repository-wide writer handoff. Coordinate actual overlapping changes, review the entire diff,
+recheck main, resolve conflicts and run relevant checks before an expected-head-SHA PR merge.
+Never overwrite another session's changes or bypass enforced control-plane permissions.
+Serialize shared mutable state, production releases, migrations and external actions separately.
+Record exact evidence and outstanding work on the owning Issue. The autonomous scheduler remains off.
 
 This repository does not use Keros or Kaggle merely because those Curren Research lanes exist; choose
 a non-Big runner only when a task explicitly requires and authorizes it.
