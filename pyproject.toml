@@ -36,6 +36,7 @@ Documentation = "https://github.com/sangtrx/curren/tree/main/docs"
 [project.optional-dependencies]
 mcp = ["mcp>=2,<3"]
 dev = [
+  "mcp>=2,<3",  # test_mcp_security imports the optional MCP server
   "build>=1.2,<2",
   "pytest>=8,<9",
   "pytest-asyncio>=0.24,<1",
