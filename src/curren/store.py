@@ -26,6 +26,14 @@ from curren.models import (
 RECORD_VERSION = "signal-publication.v1"
 OUTCOME_RECORD_VERSION = "signal-outcome.v1"
 TERMINAL_STATUSES = frozenset({SignalStatus.CLOSED.value, SignalStatus.EXPIRED.value})
+# Exact provider-withdrawn customer alerts; preserve stored records, never expose them.
+# Keep in parity with the public replica withdrawal migration.
+WITHDRAWN_CUSTOMER_ALERT_IDS = (
+    "sig_4da0306eb63091484e63e75c",
+    "sig_594ea628378c090e519735e1",
+    "sig_cc5d7cd6c44bc0820b43abd0",
+)
+_WITHDRAWN_PLACEHOLDERS = ", ".join("?" for _ in WITHDRAWN_CUSTOMER_ALERT_IDS)
 
 
 class PublicationConflict(RuntimeError):
@@ -198,8 +206,8 @@ class ReadStore:
         policy = policy or AccessPolicy()
         now = _utc(now or datetime.now(UTC))
         normalized_status = SignalStatus(status.strip().lower()).value
-        clauses = ["status = ?"]
-        parameters: list[Any] = [normalized_status]
+        clauses = ["status = ?", f"id NOT IN ({_WITHDRAWN_PLACEHOLDERS})"]
+        parameters: list[Any] = [normalized_status, *WITHDRAWN_CUSTOMER_ALERT_IDS]
 
         if normalized_status in TERMINAL_STATUSES:
             clauses.append("EXISTS (SELECT 1 FROM outcome_records AS o WHERE o.signal_id = signals.id)")
@@ -226,15 +234,16 @@ class ReadStore:
         policy = policy or AccessPolicy()
         with self._connect() as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT s.*
                 FROM signals AS s
                 INNER JOIN outcome_records AS o ON o.signal_id = s.id
                 WHERE s.status IN ('closed', 'expired')
+                  AND s.id NOT IN ({_WITHDRAWN_PLACEHOLDERS})
                 ORDER BY s.closed_at DESC, s.id DESC
                 LIMIT ?
                 """,
-                (limit,),
+                (*WITHDRAWN_CUSTOMER_ALERT_IDS, limit),
             ).fetchall()
         return SignalList(items=[self._signal_from_row(row, policy=policy) for row in rows], next_cursor=None)
 
@@ -299,11 +308,13 @@ class ReadStore:
     def track_record(self) -> TrackRecord:
         with self._connect() as connection:
             rows = connection.execute(
-                """
+                f"""
                 SELECT realized_r
                 FROM outcome_records
                 WHERE status = 'closed' AND realized_r IS NOT NULL
-                """
+                  AND signal_id NOT IN ({_WITHDRAWN_PLACEHOLDERS})
+                """,
+                WITHDRAWN_CUSTOMER_ALERT_IDS,
             ).fetchall()
         values = [float(row["realized_r"]) for row in rows]
         wins = sum(1 for value in values if value > 0)
@@ -322,7 +333,7 @@ class ReadStore:
             as_of=datetime.now(UTC),
             methodology=(
                 "Immutable terminal outcome records with a recorded realized R multiple; wins, losses and "
-                "breakeven are classified by the sign of realized R."
+                "breakeven are classified by the sign of realized R. Explicitly withdrawn customer alerts are excluded."
             ),
         )
 
@@ -386,13 +397,14 @@ class ReadStore:
         now = _iso(datetime.now(UTC))
         with self._connect() as connection:
             row = connection.execute(
-                """
+                f"""
                 SELECT COUNT(*) AS count
                 FROM signals
                 WHERE status = 'active'
                   AND public_available_at <= ?
+                  AND id NOT IN ({_WITHDRAWN_PLACEHOLDERS})
                 """,
-                (now,),
+                (now, *WITHDRAWN_CUSTOMER_ALERT_IDS),
             ).fetchone()
         return int(row["count"] if row else 0)
 
@@ -596,6 +608,8 @@ class ReadStore:
         )
 
     def _row_visible(self, row: sqlite3.Row, *, policy: AccessPolicy, now: datetime) -> bool:
+        if row["id"] in WITHDRAWN_CUSTOMER_ALERT_IDS:
+            return False
         if policy.realtime:
             return True
         if row["status"].lower() in TERMINAL_STATUSES:
