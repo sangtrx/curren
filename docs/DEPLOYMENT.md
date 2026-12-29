@@ -74,6 +74,8 @@ CURREN_TRUSTED_PROXY_IPS
 
 `CURREN_TRUSTED_PROXY_IPS` is empty by default, so forwarded IP headers are ignored. If a direct peer is allowlisted, Curren walks `X-Forwarded-For` from right to left, skips only trusted proxy hops, and uses the first untrusted hop as the client identity. Do not allowlist networks that can be reached directly by untrusted clients.
 
+The supported `curren-api` entrypoint disables Uvicorn's independent proxy-header middleware so the application sees the actual transport peer and applies only `CURREN_TRUSTED_PROXY_IPS`. If launching the ASGI app manually with Uvicorn, pass `--no-proxy-headers` as well. Do not configure a second independent trust policy using `FORWARDED_ALLOW_IPS`.
+
 The built-in limiter is process-local. Multiple workers/replicas require a global ingress/API-gateway quota.
 
 ### Publisher clock safety
