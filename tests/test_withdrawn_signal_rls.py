@@ -1,7 +1,7 @@
 """Fail-closed source contract for the public RLS withdrawal hotfix (#464)."""
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SQL = (ROOT / "supabase/migrations/20261229110800_withdrawn_customer_alerts_rls.sql").read_text()
