@@ -38,7 +38,9 @@ docker run --rm \
   curren-api:0.4.0
 ```
 
-`docker compose up --build` also binds to `127.0.0.1` by default. Override `CURREN_BIND_ADDRESS` only deliberately.
+`CURREN_RELEASE_SHA=<exact-reviewed-git-sha> docker compose up -d --build --wait` binds to `127.0.0.1` by default and tags the image and container with the release revision. Keep the bind loopback-only for a reverse-proxied service; the health check is liveness only, not proof of fresh data or paid access.
+
+The Docker-backed parity suite also builds the shipping Compose image with a unique disposable project, verifies the non-root runtime, real HTTP authentication, public redaction, immutable outcome proof, and persistence after container recreation. It never uses the production project or volume.
 
 ## Required production controls
 
