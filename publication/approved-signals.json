@@ -1,6 +1,6 @@
 {
   "authority": "woodsbot-system:telegram-initial-delivery+historical-legacy",
-  "count": 159,
+  "count": 156,
   "ids": [
     "sig_0192260622b2aa0b65b3e297",
     "sig_01afb540fa7b4bf1d0dfd9f1",
@@ -43,7 +43,6 @@
     "sig_3fb3ba244ed481c44037961c",
     "sig_4b916dfea461c1d268d59ced",
     "sig_4d030e3baa3a371a87866b60",
-    "sig_4da0306eb63091484e63e75c",
     "sig_4ebe901bfce630641a3762cd",
     "sig_4f0bfd369afa1cea8c22694f",
     "sig_4fedcbd127df31688e177ec2",
@@ -53,7 +52,6 @@
     "sig_54be6656960fe767107b442b",
     "sig_54de8d33a6eca9b247962966",
     "sig_555f20c9dcd0f6a840eac4dd",
-    "sig_594ea628378c090e519735e1",
     "sig_5ab1fab3bc278ac49e90031a",
     "sig_5fc046e90184ff5b09c78673",
     "sig_613975744561cdf5f46b3a2c",
@@ -130,7 +128,6 @@
     "sig_c55817fc11e8194483903ce7",
     "sig_c6c2c4e62ff6438febaf871a",
     "sig_cbc5875a04de6f161249d853",
-    "sig_cc5d7cd6c44bc0820b43abd0",
     "sig_cd9ba0abb657cf037aa26693",
     "sig_ce577eb16047a3f602823c8e",
     "sig_d07f3daa96aba2c796e978be",
@@ -162,11 +159,11 @@
     "sig_fc1e82d2d4dd5f54f74bae33",
     "sig_fc351b2075eb4257211aea6b"
   ],
-  "ids_sha256": "a9460c6e5e968481660ef40c93624010bbb7c832298f0b5e11a46363c9873f18",
+  "ids_sha256": "114be85b3109c2f285d6437d746c3beb06bd94bb81221a0192249cc4b6570bbc",
   "legacy_mapping_only_triplets": 0,
   "provider_proved_triplets": 161,
   "schema": "curren.public.accepted-telegram-signals.v1",
   "source_delivered_count": 161,
-  "source_quarantined_count": 2,
-  "updated_at": "2026-12-28T17:51:11.037175+00:00"
+  "source_quarantined_count": 5,
+  "updated_at": "2026-12-29T10:46:20.273934+00:00"
 }
