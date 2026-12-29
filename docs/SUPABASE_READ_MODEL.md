@@ -1,6 +1,6 @@
 # Curren Supabase landing read model
 
-Status: the 2026-09-30 read-only operator checkpoint records the bounded landing replica with the v3 publication bridge and parity migration deployed. Function blob: `b5f02d7489c72a097462649c8f81fa9ab5833443`. This is recorded operator evidence, not a fresh production check by the offline tooling lane. Continuous private runtime publication remains disabled.
+Status: the 2026-12-29 read-only production check confirms the publication bridge is ACTIVE at v3, the parity and withdrawal migrations are applied, and `public_feed_status` reported `fresh` with 15 visible active rows at 16:14 UTC. This dated observation does not establish continuous publisher configuration or guarantee future freshness. The 2026-09-30 source checkpoint recorded function blob `b5f02d7489c72a097462649c8f81fa9ab5833443`.
 
 ## Scope
 
@@ -77,8 +77,9 @@ Current production migrations:
 - `20260905111608 create_curren_public_read_model`
 - `20260907202242 harden_curren_public_read_model_v2`
 - `20260927115018` publication ingest parity (source filename: `20260927090000_publication_ingest_parity.sql`)
+- `20261229110916` withdrawn customer alerts RLS (source filename: `20261229110800_withdrawn_customer_alerts_rls.sql`); exact three provider-withdrawn alerts excluded from anonymous reads without deleting stored outcomes.
 
-The parity migration's deployed version differs from its source filename. **Do not use `supabase db push`**:
+The parity and withdrawal migrations' deployed versions differ from their source filenames. **Do not use `supabase db push`**:
 it would re-run `add column targets` and fail. Reconcile deployment history through the operator lane
 before future migrations; no schema/history mutation is part of the offline rebaseline tool.
 
@@ -154,7 +155,7 @@ At the 2026-09-08 hardening checkpoint the Supabase schema/RLS/views and Edge Fu
 
 At the 2026-09-18 activation checkpoint a bounded one-shot publication cycle from the private publisher was accepted and verified in the replica (sanitized rows only; public delay/RLS policy intact). Continuous publication was **not** enabled. The replica therefore holds a point-in-time backfill, not evidence of a live feed; active rows age out of `public_live_signals` through the freshness window rather than being presented as live.
 
-An earlier unbounded backfill attempt exceeded the private publisher's read timeout because the v2 Edge Function performed sequential, non-transactional per-signal read/upsert round trips. The deployed v3 source applies each batch in one transactional database call. The 2026-09-30 checkpoint still records the legacy 137-row public baseline; private correction and exact affected-ID handoff have not happened.
+An earlier unbounded backfill attempt exceeded the private publisher's read timeout because the v2 Edge Function performed sequential, non-transactional per-signal read/upsert round trips. The deployed v3 source applies each batch in one transactional database call. The 2026-09-30 checkpoint recorded the legacy 137-row public baseline. On 2026-12-29 the read-only production status view showed fresh replicated data; the restrictive anonymous SELECT policy was also verified. This does not establish private historical replay completion.
 
 The bounded correction procedure is in [`PUBLIC_REBASELINE.md`](PUBLIC_REBASELINE.md). It publishes
 once before exact-ID deletion, gates on quarantine equality, preserves full before evidence, and
