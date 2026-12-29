@@ -3,6 +3,8 @@ import re
 import unittest
 from pathlib import Path
 
+from curren.store import WITHDRAWN_CUSTOMER_ALERT_IDS
+
 ROOT = Path(__file__).resolve().parents[1]
 SQL = (ROOT / "supabase/migrations/20261229110916_withdrawn_customer_alerts_rls.sql").read_text()
 WITHDRAWN = {
@@ -15,6 +17,7 @@ class WithdrawnSignalRlsTests(unittest.TestCase):
     def test_exact_withdrawn_ids_no_other_admission_change(self):
         self.assertEqual(set(re.findall(r"sig_[0-9a-f]{24}", SQL)), WITHDRAWN)
         self.assertEqual(len(WITHDRAWN), 3)
+        self.assertEqual(set(WITHDRAWN_CUSTOMER_ALERT_IDS), WITHDRAWN)
         self.assertIn("ON public.signals AS RESTRICTIVE", SQL)
         self.assertIn("FOR SELECT TO anon", SQL)
         self.assertIn("id <> ALL", SQL)

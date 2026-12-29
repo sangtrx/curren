@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import sqlite3
 from datetime import UTC, datetime
 
 import httpx
 import pytest
 
 from curren.server import create_app
+from curren.store import WITHDRAWN_CUSTOMER_ALERT_IDS
 
 
 @pytest.fixture
@@ -380,3 +382,65 @@ async def test_unknown_api_key_fails_closed(app) -> None:
             headers={"Authorization": "Bearer unknown-key"},
         )
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_withdrawn_customer_alerts_stay_hidden_without_erasing_records(app, active_payload) -> None:
+    withdrawn = WITHDRAWN_CUSTOMER_ALERT_IDS
+    control = "crn_legitimate_loss"
+    ids = (*withdrawn, control)
+    active = {
+        **active_payload,
+        "signals": [{**active_payload["signals"][0], "id": signal_id} for signal_id in ids],
+    }
+    closed = _closed_payload(active_payload)
+    closed["signals"] = [
+        {
+            **closed["signals"][0],
+            "id": signal_id,
+            "realized_r": -1.0 if signal_id == control else 2.0,
+            "exit_reason": "stop_loss" if signal_id == control else "tp2",
+        }
+        for signal_id in ids
+    ]
+    tiers = ({}, {"Authorization": "Bearer premium-key-123"}, {"Authorization": "Bearer agent-key-12345"})
+    ingest_headers = {"Authorization": "Bearer ingest-secret"}
+
+    async with await _client(app) as client:
+        for payload, signal_status in ((active, "active"), (closed, "closed")):
+            ingested = await client.post("/internal/v1/publications", json=payload, headers=ingest_headers)
+            assert ingested.status_code == 200, ingested.text
+            for headers in tiers:
+                listing = await client.get("/v1/signals", params={"status": signal_status, "limit": 1}, headers=headers)
+                assert listing.status_code == 200
+                assert [item["id"] for item in listing.json()["items"]] == [control]
+                for signal_id in withdrawn:
+                    for suffix in ("", "/lifecycle", "/verification"):
+                        hidden = await client.get(f"/v1/signals/{signal_id}{suffix}", headers=headers)
+                        assert hidden.status_code == 404
+                for suffix in ("", "/lifecycle", "/verification"):
+                    visible = await client.get(f"/v1/signals/{control}{suffix}", headers=headers)
+                    assert visible.status_code == 200
+                if signal_status == "closed":
+                    recent = await client.get("/v1/results", params={"limit": 1}, headers=headers)
+                    assert recent.status_code == 200
+                    assert [item["id"] for item in recent.json()["items"]] == [control]
+
+            summary = (await client.get("/v1/public/summary")).json()
+            if signal_status == "active":
+                assert summary["active_count"] == 1
+                assert [item["id"] for item in summary["delayed_signals"]] == [control]
+            else:
+                assert summary["active_count"] == 0
+                assert [item["id"] for item in summary["recent_results"]] == [control]
+
+        track = (await client.get("/v1/track-record")).json()
+        assert track["sample_size"] == 1
+        assert track["losses"] == 1
+        assert track["wins"] == 0
+        assert track["net_r"] == -1.0
+
+    with sqlite3.connect(app.state.store.path) as connection:
+        for table, column in (("signals", "id"), ("publication_records", "signal_id"), ("outcome_records", "signal_id")):
+            stored = {row[0] for row in connection.execute(f"SELECT {column} FROM {table}")}
+            assert stored == set(ids)
