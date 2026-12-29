@@ -123,7 +123,7 @@ Local verification against Postgres, PostgREST and the real function (needs Dock
 CURREN_SUPABASE_BRIDGE_PARITY=1 pytest -q tests/test_supabase_bridge_parity.py
 ```
 
-It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/baseline.sql` creates only fixture API roles/default privileges; the test applies the actual four migrations in order.
+It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/roles.sql` creates only fixture API roles/default privileges; the test applies the actual four migrations in order.
 
 ## private producer activation contract
 
