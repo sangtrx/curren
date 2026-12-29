@@ -20,7 +20,7 @@ class WithdrawnSignalRlsTests(unittest.TestCase):
         self.assertIn("id <> ALL", SQL)
         self.assertIn("public can read delayed or terminal signals", SQL)
         self.assertIn("c.relrowsecurity", SQL)
-        self.assertNotRegex(SQL.lower(), r"\\b(?:truncate|drop table|delete from|update public\\.signals|grant|revoke)\\b")
+        self.assertNotRegex(SQL.lower(), r"\b(?:truncate|drop table|delete from|update public\.signals|grant|revoke)\b")
     def test_source_preserves_private_ledger_and_permissive_policy(self):
         self.assertEqual(SQL.count("CREATE POLICY "), 1)
         self.assertNotIn("ALTER POLICY", SQL)
