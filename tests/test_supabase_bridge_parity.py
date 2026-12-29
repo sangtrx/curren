@@ -35,8 +35,12 @@ pytestmark = pytest.mark.skipif(
 )
 
 REPO = Path(__file__).resolve().parents[1]
-MIGRATION = REPO / "supabase" / "migrations" / "20260927090000_publication_ingest_parity.sql"
+MIGRATION = REPO / "supabase" / "migrations" / "20260927115018_publication_ingest_parity.sql"
 BASELINE = REPO / "tests" / "supabase_bridge" / "baseline.sql"
+MIGRATIONS = REPO / "supabase" / "migrations"
+INITIAL = MIGRATIONS / "20260905111608_create_curren_public_read_model.sql"
+HARDEN = MIGRATIONS / "20260907202242_harden_curren_public_read_model_v2.sql"
+WITHDRAWAL = MIGRATIONS / "20261229110916_withdrawn_customer_alerts_rls.sql"
 POSTGRES_IMAGE = "postgres:17-alpine"
 POSTGREST_IMAGE = "postgrest/postgrest:v12.2.3"
 DENO_IMAGE = "denoland/deno:2.1.4"
@@ -93,7 +97,7 @@ def replica() -> Iterator[Replica]:
         )
         _wait(lambda: _docker("exec", postgres, "psql", "-h", "127.0.0.1", "-U", "postgres", "-tAc", "select 1", check=False).returncode == 0)
         db = Replica(postgres, "")
-        db.sql(BASELINE.read_text() + MIGRATION.read_text())
+        db.sql("\n".join(p.read_text() for p in (BASELINE, INITIAL, HARDEN, MIGRATION, WITHDRAWAL)))
         _docker(
             "run", "-d", "--name", postgrest, "--network", network,
             "-e", f"PGRST_DB_URI=postgres://authenticator:authenticator@{postgres}:5432/postgres",
@@ -373,10 +377,32 @@ def test_new_objects_stay_private(replica: Replica) -> None:
     assert "permission denied" in output
 
 
+def test_withdrawal_migration_filters_anon_without_deleting_rows(replica: Replica) -> None:
+    withdrawn = "sig_4da0306eb63091484e63e75c"
+    control = "crn_sig_withdrawal_control"
+    replica.sql(
+        "insert into public.signals (id, source, source_generated_at, symbol, side, status,"
+        " published_at, public_available_at, closed_at, realized_r)"
+        f" values ('{withdrawn}', 'synthetic-runtime', now(), 'ETHUSDT', 'long', 'closed',"
+        " now() - interval '2 hours', now() - interval '1 hour', now(), -1),"
+        f" ('{control}', 'synthetic-runtime', now(), 'ETHUSDT', 'long', 'closed',"
+        " now() - interval '2 hours', now() - interval '1 hour', now(), -1);"
+    )
+    for relation in ("signals", "public_recent_results"):
+        assert replica.sql(
+            f"set role anon; select count(*) from public.{relation} where id = '{withdrawn}';"
+        ) == "0"
+        assert replica.sql(
+            f"set role anon; select count(*) from public.{relation} where id = '{control}';"
+        ) == "1"
+    assert replica.sql(f"select count(*) from public.signals where id = '{withdrawn}';") == "1"
+
+
 def test_migration_refuses_when_anon_can_read_signal_rows(replica: Replica) -> None:
     replica.sql("create database guard_check;")
     replica.sql(
         BASELINE.read_text().replace("create role", "-- create role").replace("grant anon, authenticated", "-- grant")
+        + INITIAL.read_text() + HARDEN.read_text()
         + "grant select on public.signals to anon;",
         database="guard_check",
     )
