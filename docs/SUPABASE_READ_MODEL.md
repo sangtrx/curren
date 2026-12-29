@@ -153,7 +153,7 @@ A network, authentication, contract, or database failure must leave the private 
 
 At the 2026-09-08 hardening checkpoint the Supabase schema/RLS/views and Edge Function v2 were deployed with zero replicated rows.
 
-At the 2026-09-18 activation checkpoint a bounded one-shot publication cycle from the private publisher was accepted and verified in the replica (sanitized rows only; public delay/RLS policy intact). Continuous publication was **not** enabled. The replica therefore holds a point-in-time backfill, not evidence of a live feed; active rows age out of `public_live_signals` through the freshness window rather than being presented as live.
+At the 2026-09-18 activation checkpoint a bounded one-shot publication cycle from the private publisher was accepted and verified in the replica (sanitized rows only; public delay/RLS policy intact). Continuous publication was **not** enabled. At that checkpoint the replica held a point-in-time backfill, not evidence of a live feed. Active rows age out of `public_live_signals` through the freshness window rather than being presented as live.
 
 An earlier unbounded backfill attempt exceeded the private publisher's read timeout because the v2 Edge Function performed sequential, non-transactional per-signal read/upsert round trips. The deployed v3 source applies each batch in one transactional database call. The 2026-09-30 checkpoint recorded the legacy 137-row public baseline. On 2026-12-29 the read-only production status view showed fresh replicated data; the restrictive anonymous SELECT policy was also verified. This does not establish private historical replay completion.
 
