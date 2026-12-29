@@ -1,6 +1,6 @@
 # Curren Public Platform Status
 
-Last reviewed: 2026-09-30
+Last reviewed: 2026-12-29 (public replica and deployment status)
 
 Current release line: **v0.4.0 (alpha)**.
 
@@ -47,6 +47,8 @@ It is also not the private signal generator (`private signal runtime`), quantita
 - Anonymous writes are revoked; base tables use RLS; the public views use `security_invoker`.
 - `supabase/functions/curren-api/index.ts` is the source authority for the Supabase publication bridge. The 2026-09-30 read-only operator checkpoint records deployed v3 with blob `b5f02d7489c72a097462649c8f81fa9ab5833443`: publisher Bearer authorization, minimum public delay, source ownership, strict batch validation, and monotonic replay watermark.
 - The parity migration is recorded in production as **`20260927115018`**, while its source filename is `20260927090000_publication_ingest_parity.sql`. The operator checkpoint confirms one transaction per batch, fixed publication identity, terminal outcome/projection lock, and append-only lifecycle. **Do not run `supabase db push`** against this mismatched history; it would reapply the existing targets column. Deployment history needs operator reconciliation before future migrations.
+- Production migration `20261229110916 withdrawn_customer_alerts_rls` is applied; source filename `20261229110800_withdrawn_customer_alerts_rls.sql`. It restricts anonymous visibility of three provider-withdrawn alerts without deleting stored outcomes. Both migration version mismatches must be reconciled before any bulk migration push.
+- The 2026-12-29 read-only production check confirmed the Edge Function is ACTIVE at v3, the restrictive and permissive anonymous SELECT policies coexist, and the public feed status is `fresh` with 15 visible active rows at 16:14 UTC. This is a dated observation, not a guarantee of future freshness.
 - Offline public rebaseline tooling is documented in [`PUBLIC_REBASELINE.md`](PUBLIC_REBASELINE.md). It requires the exact reviewed private apply manifest and receipt at runtime. No production correction or publication is implied by this source tooling; real affected IDs remain unavailable until private apply.
 - See `docs/SUPABASE_READ_MODEL.md` for the exact landing-replica contract and activation procedure.
 
@@ -71,13 +73,13 @@ It is also not the private signal generator (`private signal runtime`), quantita
 
 ## Not yet activated end to end
 
-The public platform is not itself the Curren signal generator. The source-side publication projector and the Supabase landing replica now exist, but production signal publication is not yet active end to end.
+The public platform is not itself the Curren signal generator. The source-side publication projector and the Supabase landing replica exist. Fresh publication to the landing replica was observed on 2026-12-29; the separate canonical FastAPI deployment and entitlement integration are not established by this observation.
 
 1. **`private signal runtime` publication projector activation**
    - the standalone sanitized projector is implemented and failure-isolated;
    - it remains disabled by default;
    - it must be configured to target the Supabase bridge, run one bounded accepted cycle, and then be verified before continuous publication is enabled;
-   - at the 2026-09-18 activation checkpoint a bounded one-shot cycle was accepted and verified in the Supabase replica, but continuous publication was not enabled, so no live-feed claim is valid.
+   - at the 2026-09-18 checkpoint only a bounded one-shot cycle was verified; the 2026-12-29 read-only check supersedes that historical freshness observation. Continuous publisher configuration and long-term availability are not independently established by a single fresh sample.
 2. **Canonical production deployment for `api.curren.tech`**
    - the separate FastAPI public API contract still requires its own verified production deployment if that canonical API hostname is to be marketed as live;
    - TLS/reverse proxy, persistent storage, ingestion network restriction, and global ingress rate limits remain deployment concerns for that service.
@@ -183,4 +185,4 @@ For the Supabase landing replica, additionally verify the current migration list
 
 ## Release readiness
 
-The public repo is suitable for continued OSS/client development, but **do not market either the canonical API or the Supabase landing replica as a live Curren signal feed until the production publisher is enabled and current runtime evidence verifies end-to-end publication**.
+The public repo is suitable for continued OSS/client development, but **do not market the canonical API as deployed without its own deployment evidence; disclose live, stale, or idle landing replica state using current runtime evidence**.

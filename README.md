@@ -24,7 +24,7 @@ Verification and provenance remain core primitives, but they support the product
 **DO NOT OVERENGINEER.**
 ## Project status
 
-**Current release line: v0.4.0 (alpha).** The public platform and contracts are implemented; the remaining production integration is the private `private signal runtime` projector plus deployment/entitlement wiring. Until that feed is deployed, `https://api.curren.tech` should be treated as the production-default endpoint contract, not as a promise that live signal data is already available.
+**Current release line: v0.4.0 (alpha).** The public platform and contracts are implemented. Fresh sanitized publication to the separate landing replica was observed on 2026-12-29. The canonical FastAPI deployment and private entitlement wiring remain unverified. Treat `https://api.curren.tech` as the production-default endpoint contract, not as a promise that this API is live.
 
 See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for the exact implemented/pending boundary.
 
