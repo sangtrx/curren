@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import httpx
 import pytest
+import uvicorn
 
+from curren import server
 from curren.server import create_app
 
 
@@ -188,3 +190,13 @@ async def test_health_check_is_not_rate_limited(tmp_path) -> None:
 
     assert all(response.status_code == 200 for response in responses)
     assert all("X-RateLimit-Limit" not in response.headers for response in responses)
+
+
+def test_cli_server_preserves_transport_peer_for_curren_proxy_policy(monkeypatch, tmp_path) -> None:
+    monkeypatch.setenv("CURREN_DB_PATH", str(tmp_path / "curren.db"))
+    monkeypatch.setenv("FORWARDED_ALLOW_IPS", "*")
+    configs = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: configs.append(uvicorn.Config(app, **kwargs)))
+    server.main()
+    assert len(configs) == 1
+    assert configs[0].proxy_headers is False
