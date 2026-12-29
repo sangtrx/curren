@@ -10,6 +10,8 @@ The private runtime sends a sanitized projection outward. The public service per
 
 Publication payloads must never contain raw source messages, private source identifiers, model features/artifacts, trade intents, exchange credentials, account state, or operator secrets. Unknown publication fields are rejected with HTTP `422`.
 
+Provider-withdrawn customer alerts are excluded from customer read surfaces (all tiers, lists, direct reads, lifecycle, verification, public summaries and track-record aggregates). Stored publication and outcome records remain intact. The exact three-ID withdrawal scope matches the landing replica policy; legitimate losses remain visible.
+
 ## Authentication and rate limits
 
 Read requests may use:
