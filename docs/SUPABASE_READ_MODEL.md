@@ -45,7 +45,7 @@ The replica views still withhold terminal entry, stop and targets, although the 
 
 ## Write path
 
-The Edge Function validates the same strict `PublicationBatch` shape as the canonical API: unknown fields at any level, zone-less timestamps, duplicate signal ids, invalid targets or lifecycle events, and a `generated_at` that predates the projected state or runs ahead of the server clock are rejected with `422`. It then applies the whole batch with one call to `public.curren_ingest_publication` (migration `supabase/migrations/20260927090000_publication_ingest_parity.sql`), which runs in a single transaction with the canonical read-model rules:
+The Edge Function validates the same strict `PublicationBatch` shape as the canonical API: unknown fields at any level, zone-less timestamps, duplicate signal ids, invalid targets or lifecycle events, and a `generated_at` that predates the projected state or runs ahead of the server clock are rejected with `422`. It then applies the whole batch with one call to `public.curren_ingest_publication` (migration `supabase/migrations/20260927115018_publication_ingest_parity.sql`), which runs in a single transaction with the canonical read-model rules:
 
 - equal/older `generated_at` snapshots are stale-ignored per signal;
 - source ownership, symbol, side, `published_at`, entry, stop and target prices are fixed after first publication;
@@ -76,18 +76,16 @@ Current production migrations:
 
 - `20260905111608 create_curren_public_read_model`
 - `20260907202242 harden_curren_public_read_model_v2`
-- `20260927115018` publication ingest parity (source filename: `20260927090000_publication_ingest_parity.sql`)
-- `20261229110916` withdrawn customer alerts RLS (source filename: `20261229110800_withdrawn_customer_alerts_rls.sql`); exact three provider-withdrawn alerts excluded from anonymous reads without deleting stored outcomes.
+- `20260927115018 publication_ingest_parity`
+- `20261229110916 withdrawn_customer_alerts_rls`; exact three provider-withdrawn alerts excluded from anonymous reads without deleting stored outcomes.
 
-The parity and withdrawal migrations' deployed versions differ from their source filenames. **Do not use `supabase db push`**:
-it would re-run `add column targets` and fail. Reconcile deployment history through the operator lane
-before future migrations; no schema/history mutation is part of the offline rebaseline tool.
+The four filenames in `supabase/migrations/` match the recorded production versions. The historical baseline SQL was recovered from the applied migration history; parity differs from its recorded SQL only by a public-safe comment, and the withdrawal SQL is unchanged. No remote schema or history mutation is implied. Do not reapply existing migrations; verify exact migration history and fresh-environment replay before any future authorized migration.
 
 The three base tables have RLS enabled. Anonymous clients have no INSERT/UPDATE/DELETE privileges. Anonymous access is restricted to the landing read views and safe column-level reads needed by their security-invoker definitions. In particular, anonymous clients cannot read `signals.entry`, `signals.stop`, `signals.source`, `signal_targets`, or `signal_lifecycle`.
 
 The ingest migration keeps its new objects private: `public.signals.targets` and `public.lifecycle_events` have no anonymous or signed-in grants (RLS on, no policies), and only `service_role` may execute `public.curren_ingest_publication`. The migration refuses to run if `anon` or `authenticated` holds a table-level `SELECT` on `public.signals`, because the new column would then become readable.
 
-Supabase Security Advisor must remain clean after schema/RLS changes; the INFO-level "RLS enabled, no policy" notice for `public.lifecycle_events` is intended (deny-all to API roles). The two earlier production migrations are not in source control.
+Supabase Security Advisor must remain clean after schema/RLS changes; the INFO-level "RLS enabled, no policy" notice for `public.lifecycle_events` is intended (deny-all to API roles). The two earlier production migrations are now versioned; apply the complete chain before allowing public traffic.
 
 ## Edge Function
 
@@ -110,12 +108,10 @@ Authorization: Bearer <publisher secret>
 
 Do not commit or print the publisher secret.
 
-For a new environment, deployment order is below. The existing production replica already has the
-parity migration and v3 function; do not repeat these steps there. Every step is a production
-operation that needs explicit operator authorization:
+For a new environment, deployment order is below. The existing production replica already has the four migrations and v3 function; do not repeat these steps there. Every step is a production operation that needs explicit operator authorization:
 
-1. Capture the live `public` schema into `supabase/migrations/` (for example with `supabase db pull`, which also records the two earlier remote-only versions). Check that `public.signals` still has the columns and privileges `tests/supabase_bridge/baseline.sql` assumes, update the baseline if it differs, and rerun the parity check.
-2. Apply the ingest migration.
+1. Provision the expected Supabase API roles and default privileges in an isolated environment with no public traffic.
+2. Apply all four versioned migrations in order; verify final grants, RLS, views, and the Docker-backed parity test before exposing the API. The first historical migration is not a standalone hardened schema.
 3. Deploy the function.
 4. Run one bounded publisher cycle and verify it, as in the activation contract below.
 
@@ -127,7 +123,7 @@ Local verification against Postgres, PostgREST and the real function (needs Dock
 CURREN_SUPABASE_BRIDGE_PARITY=1 pytest -q tests/test_supabase_bridge_parity.py
 ```
 
-It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/baseline.sql` stands in for the unversioned earlier migrations.
+It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/baseline.sql` creates only fixture API roles/default privileges; the test applies the actual four migrations in order.
 
 ## private producer activation contract
 
