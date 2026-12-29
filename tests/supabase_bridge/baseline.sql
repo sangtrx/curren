@@ -1,7 +1,4 @@
--- Test fixture only. Stands in for the production curren-public objects that
--- supabase/migrations/20260927090000_publication_ingest_parity.sql builds on. The earlier production
--- migrations are not in source control, so this reproduces what the v2 bridge is known to rely on:
--- Supabase's API roles and default privileges, and the signals columns the v2 bridge wrote.
+-- Synthetic legacy fixture for public rebaseline tests; production migration replay uses roles.sql.
 
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;

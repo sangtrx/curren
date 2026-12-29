@@ -1,7 +1,5 @@
--- #454/#464: Restrict anonymous visibility of exact provider-withdrawn late backfills.
--- Telegram and Discord original/customer-facing messages were deleted and
--- linked source approval manifests retracted these IDs. Preserve internal
--- historical source/accounting rows and all other legitimate losses.
+-- Customer read correction: suppress previously withdrawn publications.
+-- Preserve stored audit rows and all other eligible outcomes, including losses.
 -- The existing security-invoker public views inherit this RLS rule.
 DO $preflight$
 BEGIN
@@ -31,4 +29,4 @@ USING (
 );
 
 COMMENT ON POLICY "withdrawn historical customer alerts hidden from anon" ON public.signals
-IS 'sangtrx/sang-workspace#454/#464: exact three provider-deleted late backfills. No source, private ledger or trading mutation. Retain all other losses.';
+IS 'Suppress three previously withdrawn public records without changing stored publications or other legitimate results.';

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SQL = (ROOT / "supabase/migrations/20261229110800_withdrawn_customer_alerts_rls.sql").read_text()
+SQL = (ROOT / "supabase/migrations/20261229110916_withdrawn_customer_alerts_rls.sql").read_text()
 WITHDRAWN = {
     "sig_4da0306eb63091484e63e75c",
     "sig_594ea628378c090e519735e1",

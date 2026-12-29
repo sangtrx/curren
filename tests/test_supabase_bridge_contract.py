@@ -25,7 +25,7 @@ from curren.models import (
 
 REPO = Path(__file__).resolve().parents[1]
 BRIDGE = (REPO / "supabase" / "functions" / "curren-api" / "index.ts").read_text()
-MIGRATION = (REPO / "supabase" / "migrations" / "20260927090000_publication_ingest_parity.sql").read_text()
+MIGRATION = (REPO / "supabase" / "migrations" / "20260927115018_publication_ingest_parity.sql").read_text()
 STORE = (REPO / "src" / "curren" / "store.py").read_text()
 
 
