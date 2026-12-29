@@ -3,14 +3,18 @@
 Effective after the Linear → GitHub migration, the active workflow model for Curren is:
 
 ```text
-GitHub Issues (`private planning workspace`) = task status, workflow checkpoints, blockers, next actions, user gates, active execution/session/worktree refs, writer ownership and completion evidence
+GitHub Issues (`private planning workspace`) = task status, workflow checkpoints, blockers, next actions, user gates, active execution/session/worktree refs, scoped coordination and completion evidence
 GitHub repositories / PRs / commits          = source and artifact authority
-claude.ai project threads                   = orchestrator, source writers and reviewers
-BigLinux / other runners                     = bounded execution infrastructure (Alpha is retired)
+Authorized web sessions                     = source coordination and review (ChatGPT Web by default)
+BigLinux / other runners                     = bounded execution infrastructure
 Linear                                       = retired read-only historical archive
 ```
 
 Do not create, update, comment on, checkpoint, or route active Curren work through Linear. For migrated work, continue from the corresponding GitHub Issue in `private planning workspace`.
+
+## Concurrent source work
+
+Use independent scoped branches from current main, not repository-wide writer handoff. Reconcile upstream changes, review the diff, run applicable checks and merge through ordinary PR protections using the expected head SHA. Coordinate actual overlap; do not overwrite other work. Preserve enforced permissions and serialize production deployments, migrations, shared mutable state and external actions. Do not restart the autonomous scheduler.
 
 ## Historical documents
 
