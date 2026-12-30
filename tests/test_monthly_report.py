@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import UTC, datetime
 
 import pytest
@@ -55,7 +56,7 @@ def test_empty_and_invalid_month(tmp_path):
         monthly_report(db, "2026-13", now=now)
     with pytest.raises(ValueError):
         monthly_report(db, "2027-01", now=now)
-    with pytest.raises(Exception):
+    with pytest.raises(sqlite3.OperationalError):
         monthly_report(tmp_path / "missing.db", "2026-12", now=now)
     assert not (tmp_path / "missing.db").exists()
 
