@@ -23,6 +23,7 @@ services:
       CURREN_TRUSTED_PROXY_IPS: ${CURREN_TRUSTED_PROXY_IPS:-}
       CURREN_INGEST_TOKEN: ${CURREN_INGEST_TOKEN:-}
       CURREN_API_KEYS_JSON: ${CURREN_API_KEYS_JSON:-}
+      CURREN_API_GRANT_SNAPSHOT: ${CURREN_API_GRANT_SNAPSHOT:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
       interval: 10s
