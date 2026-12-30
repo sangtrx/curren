@@ -1,5 +1,5 @@
 -- Test fixture only: reproduce API roles and default privileges. The actual
--- schema, grants and policies are applied from the four versioned migrations.
+-- schema, grants and policies are applied from the five versioned migrations.
 
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
