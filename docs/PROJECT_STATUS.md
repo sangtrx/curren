@@ -1,6 +1,6 @@
 # Curren Public Platform Status
 
-Last reviewed: 2026-12-30 (public replica and verified anonymous HTTPS deployment)
+Last reviewed: 2026-12-30 (public replica and verified HTTPS and technical entitlement deployment)
 
 Current release line: **v0.4.0 (alpha)**.
 
@@ -82,11 +82,16 @@ six HTTP 200 responses; public active/pending fields remained redacted. This is 
 evidence, not continuous uptime or high-load throughput proof. The landing replica remains
 separate. The private signal engine remains source authority.
 
+The production hash-only grant projection and authenticated ingress were subsequently
+verified with both synthetic Premium and Agent grants: authorized reads returned 200,
+revoked keys returned 401, and both grants were revoked. The public read boundary,
+local backup, encrypted offsite copy and certificate renewal were rechecked. No active
+customer grants or paid API product exist as of that acceptance.
+
 Pending:
 
-- Production Premium/Agent grant provisioning and revocation from the private access
-  authority; implemented tier semantics and optional hash-only projection do not establish
-  a purchasable or active paid API entitlement.
+- Commercial product approval, secure customer key delivery and actual buyer lifecycle;
+  community purchases do not automatically grant API access.
 - Independent-IP and sustained load acceptance beyond the current conservative ingress quotas.
 - A full offsite decryption/recovery drill; remote encrypted asset integrity was verified.
 
