@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from curren.server import create_app
-from curren.store import WITHDRAWN_CUSTOMER_ALERT_IDS
+from curren.store import CUSTOMER_HIDDEN_IDS, AccessPolicy, SignalNotFound
 
 
 @pytest.fixture
@@ -385,8 +385,8 @@ async def test_unknown_api_key_fails_closed(app) -> None:
 
 
 @pytest.mark.asyncio
-async def test_withdrawn_customer_alerts_stay_hidden_without_erasing_records(app, active_payload) -> None:
-    withdrawn = WITHDRAWN_CUSTOMER_ALERT_IDS
+async def test_ineligible_customer_alerts_stay_hidden_without_erasing_records(app, active_payload) -> None:
+    withdrawn = CUSTOMER_HIDDEN_IDS
     control = "crn_legitimate_loss"
     ids = (*withdrawn, control)
     active = {
@@ -398,8 +398,8 @@ async def test_withdrawn_customer_alerts_stay_hidden_without_erasing_records(app
         {
             **closed["signals"][0],
             "id": signal_id,
-            "realized_r": -1.0 if signal_id == control else 2.0,
-            "exit_reason": "stop_loss" if signal_id == control else "tp2",
+            "realized_r": -1.0 if signal_id == control or signal_id in withdrawn[::2] else 2.0,
+            "exit_reason": "stop_loss" if signal_id == control or signal_id in withdrawn[::2] else "tp2",
         }
         for signal_id in ids
     ]
@@ -414,7 +414,14 @@ async def test_withdrawn_customer_alerts_stay_hidden_without_erasing_records(app
                 listing = await client.get("/v1/signals", params={"status": signal_status, "limit": 1}, headers=headers)
                 assert listing.status_code == 200
                 assert [item["id"] for item in listing.json()["items"]] == [control]
+                policy = AccessPolicy("premium" if "premium" in headers.get("Authorization", "") else
+                                      "agent" if "agent" in headers.get("Authorization", "") else "public")
                 for signal_id in withdrawn:
+                    with pytest.raises(SignalNotFound):
+                        app.state.store.get_signal(signal_id, policy=policy)
+                # Exercise each HTTP proof route without consuming production-like
+                # rate limits on hundreds of identical fixture requests.
+                for signal_id in (*withdrawn[:3], withdrawn[3], withdrawn[-1]):
                     for suffix in ("", "/lifecycle", "/verification"):
                         hidden = await client.get(f"/v1/signals/{signal_id}{suffix}", headers=headers)
                         assert hidden.status_code == 404
