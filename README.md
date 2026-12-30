@@ -36,8 +36,9 @@ curl http://127.0.0.1:8000/healthz
 curl http://127.0.0.1:8000/v1/public/summary
 
 curren --help
-curren-mcp --help
 ```
+
+For MCP integrations, configure your MCP client to launch `curren-mcp` (stdio transport by default). The MCP server is not a general-purpose interactive CLI.
 
 Alternatively, build the loopback-bound API container with:
 
