@@ -20,7 +20,9 @@ Read requests may use:
 Authorization: Bearer crn_...
 ```
 
-No header means `public`. Configured keys map to `premium` or `agent`. Unknown keys fail with HTTP `401`.
+No header means `public`. Configured keys map to `premium` or `agent` on entitlement-aware reads. Unknown keys fail with HTTP `401`. The public deployment is anonymous-only as of 2026-12-30; paid credentials are not yet activated.
+
+The optional `CURREN_API_GRANT_SNAPSHOT` setting selects a private-authority projection file instead of static API keys. Its version-1 JSON object contains `version: 1`, integer UTC epoch `issued_at`, and `grants`, a map of lowercase SHA-256 token digests to `{tier, expires_at}` (integer UTC epoch expiry). Tokens are high-entropy `crn_` plus 43 URL-safe characters. The complete projection must be valid, no more than 1 MiB and younger than 90 seconds. Future timestamps, missing/malformed projections, unknown/revoked/expired tokens and conflicting static configuration fail closed. The Core reader receives no identity/payment data or raw credentials. It resolves a read tier once per request; invalid tokens use the anonymous quota. Mount only the projection directory read-only. The private authority must atomically replace and refresh the projection; this contract does not grant access based on a community role.
 
 Private ingestion uses a separate `CURREN_INGEST_TOKEN`; if unset, ingestion is disabled with HTTP `503`.
 
