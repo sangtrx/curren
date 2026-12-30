@@ -1,6 +1,6 @@
 # Curren Public Platform Status
 
-Last reviewed: 2026-12-29 (public replica and deployment status)
+Last reviewed: 2026-12-30 (public replica and verified anonymous HTTPS deployment)
 
 Current release line: **v0.4.0 (alpha)**.
 
@@ -70,22 +70,25 @@ It is also not the private signal generator (`private signal runtime`), quantita
 - MCP Streamable HTTP is loopback-only until a separately authenticated remote MCP resource-server/gateway exists.
 - GitHub Actions are intentionally not configured; verification is local/host-side.
 
-## Not yet activated end to end
+## Verified deployment and remaining gates
 
-The public platform is not itself the Curren signal generator. The source-side publication projector and the Supabase landing replica exist. Fresh publication to the landing replica was observed on 2026-12-29; the separate canonical FastAPI deployment and entitlement integration are not established by this observation.
+On 2026-12-30 the separate canonical API at [api.curren.tech](https://api.curren.tech/healthz)
+was verified from outside its host over trusted HTTPS. The independent sanitized projector
+was running continuously, persistent SQLite/WAL storage and local/age-encrypted offsite
+backups were established, and dedicated certificate renewal passed a real staging dry-run.
+The HTTPS edge is read-only: internal ingestion is not publicly routed, write methods and
+unprovisioned credentials are refused. A bounded six-connection acceptance test returned
+six HTTP 200 responses; public active/pending fields remained redacted. This is dated
+evidence, not continuous uptime or high-load throughput proof. The landing replica remains
+separate. The private signal engine remains source authority.
 
-1. **`private signal runtime` publication projector activation**
-   - the standalone sanitized projector is implemented and failure-isolated;
-   - it remains disabled by default;
-   - it must be configured to target the Supabase bridge, run one bounded accepted cycle, and then be verified before continuous publication is enabled;
-   - at the 2026-09-18 checkpoint only a bounded one-shot cycle was verified; the 2026-12-29 read-only check supersedes that historical freshness observation. Continuous publisher configuration and long-term availability are not independently established by a single fresh sample.
-2. **Canonical production deployment for `api.curren.tech`**
-   - the separate FastAPI public API contract still requires its own verified production deployment if that canonical API hostname is to be marketed as live;
-   - TLS/reverse proxy, persistent storage, ingestion network restriction, and global ingress rate limits remain deployment concerns for that service.
-3. **Curren access/entitlement integration**
-   - Premium and Agent credentials still need to be provisioned/revoked from the private access control plane rather than static environment configuration.
+Pending:
 
-The Supabase landing read replica does not prove that `https://api.curren.tech` is live. Likewise, rows replicated by a single bounded backfill cycle do not prove that continuous production publication is enabled.
+- Production Premium/Agent grant provisioning and revocation from the private access
+  authority; implemented tier semantics and optional hash-only projection do not establish
+  a purchasable or active paid API entitlement.
+- Independent-IP and sustained load acceptance beyond the current conservative ingress quotas.
+- A full offsite decryption/recovery drill; remote encrypted asset integrity was verified.
 
 ## Private runtime mapping required
 
