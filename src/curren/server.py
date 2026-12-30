@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 
+from curren.entitlements import snapshot_tier
 from curren.models import (
     HealthStatus,
     IngestResult,
@@ -39,6 +40,7 @@ class ServerConfig:
     database_path: str
     ingest_token: str | None
     api_keys: dict[str, str]
+    grant_snapshot_path: str | None
     public_delay_seconds: int
     max_clock_skew_seconds: int
     rate_limit_window_seconds: int
@@ -53,6 +55,7 @@ class ServerConfig:
             database_path=os.getenv("CURREN_DB_PATH", "./.local/curren.db"),
             ingest_token=_clean_secret(os.getenv("CURREN_INGEST_TOKEN")),
             api_keys=_parse_api_keys(os.getenv("CURREN_API_KEYS_JSON", "{}")),
+            grant_snapshot_path=_clean_secret(os.getenv("CURREN_API_GRANT_SNAPSHOT")),
             public_delay_seconds=max(0, int(os.getenv("CURREN_PUBLIC_DELAY_SECONDS", "1800"))),
             max_clock_skew_seconds=_nonnegative_int_env("CURREN_MAX_CLOCK_SKEW_SECONDS", 300),
             rate_limit_window_seconds=_positive_int_env("CURREN_RATE_LIMIT_WINDOW_SECONDS", 60),
@@ -68,6 +71,7 @@ def create_app(
     database_path: str | None = None,
     ingest_token: str | None = None,
     api_keys: dict[str, str] | None = None,
+    grant_snapshot_path: str | None = None,
     public_delay_seconds: int | None = None,
     max_clock_skew_seconds: int | None = None,
     rate_limit_window_seconds: int | None = None,
@@ -81,6 +85,7 @@ def create_app(
         database_path=database_path or environment.database_path,
         ingest_token=_clean_secret(ingest_token) if ingest_token is not None else environment.ingest_token,
         api_keys=dict(api_keys) if api_keys is not None else environment.api_keys,
+        grant_snapshot_path=_clean_secret(grant_snapshot_path) if grant_snapshot_path is not None else environment.grant_snapshot_path,
         public_delay_seconds=(
             max(0, int(public_delay_seconds))
             if public_delay_seconds is not None
@@ -97,6 +102,8 @@ def create_app(
             else environment.trusted_proxy_networks
         ),
     )
+    if config.grant_snapshot_path and config.api_keys:
+        raise ValueError("static API keys and grant snapshot cannot be combined")
     store = ReadStore(config.database_path, public_delay_seconds=config.public_delay_seconds)
     store.initialize()
     limiter = FixedWindowRateLimiter(window_seconds=config.rate_limit_window_seconds)
@@ -115,6 +122,9 @@ def create_app(
 
     @app.middleware("http")
     async def request_policy(request: Request, call_next: Any) -> Response:
+        # Resolve once per request; a revoked or stale grant must not gain an authenticated bucket.
+        token = _optional_bearer_token(request.headers.get("Authorization"))
+        request.state.read_tier = _read_tier(token, config) if request.url.path.startswith("/v1/") else None
         decision = _request_rate_limit(request, config=config, limiter=limiter)
         if decision is not None and not decision.allowed:
             response: Response = JSONResponse(
@@ -136,13 +146,12 @@ def create_app(
             response.headers.setdefault("Cache-Control", "private, no-store")
         return response
 
-    def entitlement(authorization: str | None = Header(default=None)) -> AccessPolicy:
+    def entitlement(request: Request, authorization: str | None = Header(default=None)) -> AccessPolicy:
         if authorization is None:
             return AccessPolicy("public")
-        token = _bearer_token(authorization)
-        for configured_key, tier in config.api_keys.items():
-            if hmac.compare_digest(token, configured_key):
-                return AccessPolicy(tier)
+        _bearer_token(authorization)
+        if request.state.read_tier is not None:
+            return AccessPolicy(request.state.read_tier)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid API key")
 
     def require_ingest(authorization: str | None = Header(default=None)) -> None:
@@ -263,15 +272,24 @@ def _request_rate_limit(
             identity = f"token:{token_identity(token)}"
         return limiter.check(scope="ingest", identity=identity, limit=config.ingest_rate_limit)
 
-    if token:
-        for configured_key in config.api_keys:
-            if hmac.compare_digest(token, configured_key):
-                return limiter.check(
-                    scope="authenticated",
-                    identity=f"token:{token_identity(token)}",
-                    limit=config.authenticated_rate_limit,
-                )
+    if token and request.state.read_tier is not None:
+        return limiter.check(
+            scope="authenticated",
+            identity=f"token:{token_identity(token)}",
+            limit=config.authenticated_rate_limit,
+        )
     return limiter.check(scope="public", identity=f"peer:{peer}", limit=config.public_rate_limit)
+
+
+def _read_tier(token: str | None, config: ServerConfig) -> str | None:
+    if not token:
+        return None
+    if config.grant_snapshot_path:
+        return snapshot_tier(config.grant_snapshot_path, token)
+    for configured_key, tier in config.api_keys.items():
+        if hmac.compare_digest(token.encode(), configured_key.encode()):
+            return tier
+    return None
 
 
 def _rate_limit_peer(
