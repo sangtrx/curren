@@ -79,7 +79,7 @@ Current production migrations:
 - `20260927115018 publication_ingest_parity`
 - `20261229110916 withdrawn_customer_alerts_rls`; exact three provider-withdrawn alerts excluded from anonymous reads without deleting stored outcomes.
 
-The four filenames in `supabase/migrations/` match the recorded production versions. The historical baseline SQL was recovered from the applied migration history; parity differs from its recorded SQL only by a public-safe comment, and the withdrawal SQL is unchanged. No remote schema or history mutation is implied. Do not reapply existing migrations; verify exact migration history and fresh-environment replay before any future authorized migration.
+The five filenames in `supabase/migrations/` match the recorded production versions. The historical baseline SQL was recovered from the applied migration history; parity differs from its recorded SQL only by a public-safe comment, and the withdrawal SQL is unchanged. The additional dated 117-record visibility correction is recorded byte-for-byte as `20261230182634_undistributed_customer_alerts_rls.sql`. No remote schema or history mutation is implied. The new restrictive anon policy keeps all raw rows and excludes previously visible but never-distributed historical records. On 2026-12-31 ICT the policy was applied and verified: 117 raw records preserved, zero excluded IDs visible to anon, eight active, and 68 legitimate losses retained. Do not reapply existing migrations; verify exact migration history and fresh-environment replay before any future authorized migration.
 
 The three base tables have RLS enabled. Anonymous clients have no INSERT/UPDATE/DELETE privileges. Anonymous access is restricted to the landing read views and safe column-level reads needed by their security-invoker definitions. In particular, anonymous clients cannot read `signals.entry`, `signals.stop`, `signals.source`, `signal_targets`, or `signal_lifecycle`.
 
@@ -108,10 +108,10 @@ Authorization: Bearer <publisher secret>
 
 Do not commit or print the publisher secret.
 
-For a new environment, deployment order is below. The existing production replica already has the four migrations and v3 function; do not repeat these steps there. Every step is a production operation that needs explicit operator authorization:
+For a new environment, deployment order is below. The existing production replica already has the five migrations and v3 function; do not repeat these steps there. Every step is a production operation that needs explicit operator authorization:
 
 1. Provision the expected Supabase API roles and default privileges in an isolated environment with no public traffic.
-2. Apply all four versioned migrations in order; verify final grants, RLS, views, and the Docker-backed parity test before exposing the API. The first historical migration is not a standalone hardened schema.
+2. Apply all five versioned migrations in order; verify final grants, RLS, views, and the Docker-backed parity test before exposing the API. The first historical migration is not a standalone hardened schema.
 3. Deploy the function.
 4. Run one bounded publisher cycle and verify it, as in the activation contract below.
 
@@ -123,7 +123,7 @@ Local verification against Postgres, PostgREST and the real function (needs Dock
 CURREN_SUPABASE_BRIDGE_PARITY=1 pytest -q tests/test_supabase_bridge_parity.py
 ```
 
-It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/roles.sql` creates only fixture API roles/default privileges; the test applies the actual four migrations in order.
+It sends the same batches to the canonical FastAPI read model and to this bridge. For every batch it requires the same status code, the same counts when accepted and the same detail on a `409`, and it compares the final stored state of one signal. It also covers the lock on pre-migration rows, the privacy of the new objects and the migration's refusal guard. `tests/supabase_bridge/roles.sql` creates only fixture API roles/default privileges; the test applies the actual five migrations in order.
 
 ## private producer activation contract
 
