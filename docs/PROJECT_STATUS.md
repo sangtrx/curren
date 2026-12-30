@@ -193,3 +193,14 @@ For the Supabase landing replica, additionally verify the current migration list
 ## Release readiness
 
 The public repo is suitable for continued OSS/client development, but **do not market the canonical API as deployed without its own deployment evidence; disclose live, stale, or idle landing replica state using current runtime evidence**.
+
+
+### Dated customer eligibility correction (31 December 2026 ICT)
+
+The Core and landing replica were corrected to exclude 117 previously visible
+but never-distributed historical records (6 active and 111 terminal at audit).
+All raw publication/outcome rows were retained; all eligible results, including
+losses, remain visible. The exact accepted Core release and Supabase restrictive
+RLS returned eight active signals. This does not assert that Discord's optional
+Board or split routing is activated. The private publisher owns prospective
+admission; source-side deployment remains a separate verification gate.
