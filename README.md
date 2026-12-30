@@ -24,7 +24,7 @@ Verification and provenance remain core primitives, but they support the product
 **DO NOT OVERENGINEER.**
 ## Project status
 
-**Current release line: v0.4.0 (alpha).** The public platform and contracts are implemented. Fresh sanitized publication to the separate landing replica was observed on 2026-12-29. The canonical FastAPI deployment and private entitlement wiring remain unverified. Treat `https://api.curren.tech` as the production-default endpoint contract, not as a promise that this API is live.
+**Current release line: v0.4.0 (alpha).** The public platform and contracts are implemented. Anonymous read access at [api.curren.tech](https://api.curren.tech/healthz) was verified over trusted HTTPS on 2026-12-30. Both the canonical read model and the separate landing replica received sanitized publications. Private paid entitlement activation remains pending; do not interpret implemented tier semantics as an available paid API product.
 
 See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for the exact implemented/pending boundary.
 
@@ -174,7 +174,7 @@ The initial publication hash locks signal id, symbol, side, publication timestam
 
 ## Entitlements
 
-No read credential means `public`. Premium/Agent keys are configured server-side:
+No read credential means `public`. Premium/Agent key semantics are implemented, but production paid API access is not active. For local integration tests, keys may be configured server-side:
 
 ```bash
 export CURREN_API_KEYS_JSON='{
@@ -193,6 +193,8 @@ export CURREN_API_KEYS_JSON='{
 | Track record | visible | visible |
 | Initial publication verification | once visible | realtime |
 | Terminal outcome verification | terminal signals | realtime |
+
+An optional `CURREN_API_GRANT_SNAPSHOT` path supports a short-lived, hash-only grant projection from the private access authority. It cannot be combined with nonempty static keys. Mount the containing directory read-only so atomic updates are visible. A missing, malformed, stale or expired grant fails closed; a revoked grant is removed from the next projection. This is a source contract, not evidence of production entitlement activation.
 
 `CURREN_PUBLIC_DELAY_SECONDS` is a server-enforced minimum. A publisher may choose a later first availability time but cannot shorten it or change the schedule after first publication.
 
