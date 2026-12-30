@@ -41,6 +41,7 @@ MIGRATIONS = REPO / "supabase" / "migrations"
 INITIAL = MIGRATIONS / "20260905111608_create_curren_public_read_model.sql"
 HARDEN = MIGRATIONS / "20260907202242_harden_curren_public_read_model_v2.sql"
 WITHDRAWAL = MIGRATIONS / "20261229110916_withdrawn_customer_alerts_rls.sql"
+UNDISTRIBUTED = MIGRATIONS / "20261230182634_undistributed_customer_alerts_rls.sql"
 POSTGRES_IMAGE = "postgres:17-alpine"
 POSTGREST_IMAGE = "postgrest/postgrest:v12.2.3"
 DENO_IMAGE = "denoland/deno:2.1.4"
@@ -99,7 +100,7 @@ def replica() -> Iterator[Replica]:
         )
         _wait(lambda: _docker("exec", postgres, "psql", "-h", "127.0.0.1", "-U", "postgres", "-tAc", "select 1", check=False).returncode == 0)
         db = Replica(postgres, "")
-        db.sql("\n".join(p.read_text() for p in (BASELINE, INITIAL, HARDEN, MIGRATION, WITHDRAWAL)))
+        db.sql("\n".join(p.read_text() for p in (BASELINE, INITIAL, HARDEN, MIGRATION, WITHDRAWAL, UNDISTRIBUTED)))
         _docker(
             "run", "-d", "--name", postgrest, "--network", network,
             "-e", f"PGRST_DB_URI=postgres://authenticator:authenticator@{postgres}:5432/postgres",

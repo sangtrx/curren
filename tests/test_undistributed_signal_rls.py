@@ -6,7 +6,7 @@ from pathlib import Path
 from curren.store import CUSTOMER_HIDDEN_IDS, UNDISTRIBUTED_CUSTOMER_ALERT_IDS, WITHDRAWN_CUSTOMER_ALERT_IDS
 
 ROOT = Path(__file__).resolve().parents[1]
-SQL = (ROOT / "supabase/policy-drafts/undistributed_customer_alerts_rls.sql").read_text()
+SQL = (ROOT / "supabase/migrations/20261230182634_undistributed_customer_alerts_rls.sql").read_text()
 
 
 def test_exact_historical_correction():
