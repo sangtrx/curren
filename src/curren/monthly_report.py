@@ -124,13 +124,15 @@ def discord_messages(report: dict) -> list[dict]:
         f"**Curren | Monthly signal report · {month} (UTC)**\n"
         f"{'Provisional month-to-date' if report['provisional'] else 'Completed calendar month'}"
         f" · As of <t:{int(_parse_time(report['as_of']).timestamp())}:f>\n"
-        f"**{report['sample_size']} scored closes** · {report['wins']} wins · "
-        f"{report['losses']} losses · {report['breakeven']} BE\n"
-        f"Net: **{report['net_r']:+.2f}R** · Win rate: {rate:.1%}" if rate is not None else
-        f"**Curren | Monthly signal report · {month} (UTC)**\nNo scored closes. "
     )
-    if rate is not None:
-        header += f" · Avg: {avg:+.2f}R"
+    if rate is None:
+        header += "No scored closes."
+    else:
+        header += (
+            f"**{report['sample_size']} scored closes** · {report['wins']} wins · "
+            f"{report['losses']} losses · {report['breakeven']} BE\n"
+            f"Net: **{report['net_r']:+.2f}R** · Win rate: {rate:.1%} · Avg: {avg:+.2f}R"
+        )
     header += (
         f"\nTerminal records: {report['terminal_count']} · Expired: {report['expired']} "
         f"· Unscored closes: {report['closed_unscored']}\n"
