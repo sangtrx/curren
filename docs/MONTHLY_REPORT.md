@@ -10,7 +10,7 @@ realized R are unchanged. The JSON `price_evidence` block separates three questi
 - **What price moves were recorded?** From exactly one priced `entry_hit`, compare
   subsequent priced target, stop and manual-close events through the terminal
   timestamp. The favorable maximum includes zero, as does the adverse minimum.
-  Tied timestamps do not prove event order. Signs are long/short directional;
+  Tied timestamps do not prove event order; close-time observations require a unique priced terminal event that matches the immutable exit reason. Signs are long/short directional;
   the denominator is the observed signal entry price. These are sparse trigger
   observations, **not** fills, continuous extremes or return on invested capital.
 - **What were the full-period favorable and adverse excursions?** An optional,
@@ -48,6 +48,13 @@ bar, leave it uncovered instead of using that bar's high or low.
 
 The report checks the bound immutable records, entry/terminal observations, bar
 geometry, duration and contiguous coverage. The first open and last close must
-match the independently recorded endpoint prices. Ambiguous, incomplete or
-unavailable paths remain N/A. No market-path export is bundled, and raw prices
+match the independently recorded endpoint prices. The immutable exit reason
+must be `tp3`, `stop_loss`, `stop_after_tp` or `manual_close` and uniquely match
+its `tp3_hit`, `sl_hit` or `manual_close` lifecycle observation. A tied
+alternate terminal-capable milestone is ambiguous; other nonterminal
+milestones tied at close do not establish order. Ambiguous, incomplete
+or unavailable paths remain N/A. The JSON includes the accepted export SHA-256
+for later byte-for-byte reconciliation. Signal verification links establish
+the publication and outcome record only, not the accuracy of an external
+market tape. No market-path export is bundled, and raw prices
 or private account information are never included in the rendered report.

@@ -8,11 +8,18 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
-def load_paths(path: Path, expected_sha256: str) -> dict:
+@dataclass(frozen=True)
+class MarketPathExport:
+    signals: dict
+    sha256: str
+
+
+def load_paths(path: Path, expected_sha256: str) -> MarketPathExport:
     with path.open("rb") as source:
         raw = source.read(32 * 1024 * 1024 + 1)
     if len(raw) > 32 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != expected_sha256:
@@ -31,7 +38,7 @@ def load_paths(path: Path, expected_sha256: str) -> dict:
         if key in result:
             raise ValueError("ambiguous market-path signal")
         result[key] = item
-    return result
+    return MarketPathExport(result, expected_sha256)
 
 
 def _time(value: str) -> datetime:
@@ -45,6 +52,33 @@ def _time(value: str) -> datetime:
 
 def _price(value: float) -> bool:
     return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+
+# Canonical producer exit reason, not a guess from price, R or the last
+# milestone. TP3 may be a nonterminal runner milestone.
+_TERMINAL_BY_EXIT_REASON = {
+    "tp3": "tp3_hit",
+    "stop_loss": "sl_hit",
+    "stop_after_tp": "sl_hit",
+    "manual_close": "manual_close",
+}
+_TERMINAL_EVENTS = frozenset(_TERMINAL_BY_EXIT_REASON.values())
+
+
+def terminal_observation(outcome: dict, events: list) -> float | None:
+    if outcome["status"] != "closed":
+        return None
+    reason = outcome.get("exit_reason")
+    if not isinstance(reason, str) or reason not in _TERMINAL_BY_EXIT_REASON:
+        return None
+    # A second terminal-capable milestone with the same timestamp leaves
+    # intra-bar ordering ambiguous, even if its price was not published.
+    terminal = [e for e in events if e["event_type"] in _TERMINAL_EVENTS
+                and e["event_at"] == outcome["closed_at"]]
+    if len(terminal) != 1 or terminal[0]["event_type"] != _TERMINAL_BY_EXIT_REASON[reason]:
+        return None
+    price = terminal[0]["price"]
+    return price if _price(price) else None
 
 
 def excursion(path: dict | None, *, plan: dict, outcome: dict, plan_hash: str,
@@ -96,7 +130,7 @@ def excursion(path: dict | None, *, plan: dict, outcome: dict, plan_hash: str,
             if event["event_type"] not in {"tp1_hit", "tp2_hit", "tp3_hit", "sl_hit", "manual_close"}:
                 continue
             at, value = _time(event["event_at"]), event["price"]
-            if at <= start or at > close or value is None:
+            if at <= start or at >= close or value is None:
                 continue
             index, offset = divmod(at - start, step)
             candidates = (index,) if offset else (index - 1, index)
@@ -104,13 +138,10 @@ def excursion(path: dict | None, *, plan: dict, outcome: dict, plan_hash: str,
                 0 <= i < len(bars) and bars[i]["low"] <= value <= bars[i]["high"] for i in candidates
             ):
                 return None
-        # Require the terminal observation to match the endpoint. Ties among distinct prices cannot
-        # identify the endpoint; neither an earlier TP nor a later price can substitute.
-        endpoints = {e["price"] for e in events if e["event_type"] in {"sl_hit", "tp3_hit", "manual_close"}
-                     and _time(e["event_at"]) == close and _price(e["price"])}
-        if len(endpoints) != 1:
-            return None
-        if endpoints.pop() != bars[-1]["close"]:
+        # The exact endpoint must match the immutable reason and canonical
+        # terminal lifecycle event; no other milestone can substitute for it.
+        terminal = terminal_observation(outcome, events)
+        if terminal is None or terminal != bars[-1]["close"]:
             return None
         scale = 100 if plan["side"] == "long" else -100
         moves = ((peak - entry) / entry * scale, (trough - entry) / entry * scale)

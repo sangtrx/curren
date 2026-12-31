@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from curren.models import normalize_signal_id
-from curren.report_price_paths import excursion, load_paths
+from curren.report_price_paths import MarketPathExport, excursion, load_paths, terminal_observation
 from curren.store import CUSTOMER_HIDDEN_IDS, OUTCOME_RECORD_VERSION, RECORD_VERSION, _iso, _parse_time
 
 _MONTH = re.compile(r"[0-9]{4}-(?:0[1-9]|1[0-2])", re.ASCII)
@@ -56,22 +56,23 @@ def _observed_moves(plan: dict, outcome: dict, events: list[sqlite3.Row]) -> tup
         return None
     # Use only priced milestones strictly after the recorded entry event; tied
     # timestamps do not establish intra-bar order. Include the entry as zero.
-    observed = []
-    for event in events:
-        price = event["price"]
-        if (event["event_type"] in _OBSERVATIONS and first["event_at"] < event["event_at"] <= outcome["closed_at"]
-                and price is not None and math.isfinite(price) and price > 0):
-            move = ((price - entry) / entry) * (100 if plan["side"] == "long" else -100)
-            if not math.isfinite(move):
-                return None
-            observed.append(move)
+    prices = [event["price"] for event in events
+              if event["event_type"] in _OBSERVATIONS
+              and first["event_at"] < event["event_at"] < outcome["closed_at"]
+              and event["price"] is not None and math.isfinite(event["price"]) and event["price"] > 0]
+    terminal = terminal_observation(outcome, events)
+    if terminal is not None:
+        prices.append(terminal)
+    observed = [((price - entry) / entry) * (100 if plan["side"] == "long" else -100) for price in prices]
+    if not all(math.isfinite(move) for move in observed):
+        return None
     if not observed:
         return None
     return max(0.0, max(observed)), min(0.0, min(observed))
 
 
 def monthly_report(path: str | Path, month: str, *, now: datetime | None = None,
-                   market_paths: dict | None = None) -> dict:
+                   market_paths: MarketPathExport | None = None) -> dict:
     """Read a consistent snapshot; never initialize, mutate or open a missing DB."""
     start, end = _month_bounds(month)
     now = now or datetime.now(UTC)
@@ -140,7 +141,7 @@ def monthly_report(path: str | Path, month: str, *, now: datetime | None = None,
         if value is not None and not math.isfinite(value):
             raise ValueError("nonfinite outcome")
         moves = _observed_moves(plan, outcome, observed.get(signal_id, []))
-        path_input = (market_paths or {}).get(signal_id)
+        path_input = market_paths.signals.get(signal_id) if market_paths else None
         full = excursion(path_input, plan=plan, outcome=outcome,
                          plan_hash=row["plan_hash"], outcome_hash=row["outcome_hash"],
                          events=observed.get(signal_id, []))
@@ -177,15 +178,19 @@ def monthly_report(path: str | Path, month: str, *, now: datetime | None = None,
             "best_observed_move_pct": max((x["observed_favorable_move_pct"] for x in covered), default=None),
             "worst_observed_move_pct": min((x["observed_adverse_move_pct"] for x in covered), default=None),
             "full_path_count": len(paths),
+            "market_path_export_sha256": market_paths.sha256 if market_paths else None,
             "rejected_path_count": sum(x["full_path_status"] == "incomplete_or_inconsistent" for x in items),
             # These are maxima over covered signals, never a portfolio return.
             "max_favorable_excursion_pct": max((x["max_favorable_excursion_pct"] for x in paths), default=None),
             "max_adverse_excursion_pct": min((x["max_adverse_excursion_pct"] for x in paths), default=None),
             "realized_position_return_pct": None,
             "equity_max_drawdown_pct": None, "equity_peak_return_pct": None, "equity_net_return_pct": None,
-            "methodology": "Unlevered directional move from the recorded entry event to subsequent priced target, "
-                           "stop or manual-close events only. Observations are not continuous MFE/MAE, fill "
-                           "or portfolio returns. MFE/MAE require a separately accepted, contiguous complete market path. No quantities, fees or equity model.",
+            "methodology": "Unlevered directional moves from the recorded entry to later priced trigger observations; "
+                           "close-time observations require the immutable exit reason and unambiguous terminal event. "
+                           "Observations are not continuous excursions, fills or portfolio returns. Full MFE/MAE "
+                           "require a separately accepted complete market path; its pinned digest identifies the input "
+                           "bytes, not source authenticity. Signal verification links cover plan/outcome, not OHLC. "
+                           "No quantities, fees or equity model.",
         },
         "methodology": "Terminal signal outcomes by close time (UTC); eligible immutable records only. "
                        "Withdrawn and never-distributed historical alerts excluded. R is not account PnL or execution.",
@@ -237,6 +242,7 @@ def discord_messages(report: dict) -> list[dict]:
             "\nUnlevered entry-event to later target/stop/close observations, not fills or a continuous price path."
             f"\nFull-path MFE/MAE: {paths} ({path_count}/{evidence['closed_count']} closes covered)."
             "\nPosition return and equity peak, drawdown and net return: N/A (no fills/equity model)."
+            "\nVerify links cover signal plan/outcome, not market tape. Accepted market export digest in JSON."
         )
     pages = [header]
     for side in ("long", "short"):
@@ -280,7 +286,7 @@ def main() -> None:
     args = parser.parse_args()
     if bool(args.market_paths) != bool(args.market_paths_sha256):
         parser.error("--market-paths and --market-paths-sha256 must be supplied together")
-    evidence = load_paths(args.market_paths, args.market_paths_sha256) if args.market_paths else {}
+    evidence = load_paths(args.market_paths, args.market_paths_sha256) if args.market_paths else None
     report = monthly_report(args.db, args.month, market_paths=evidence)
     print(json.dumps(discord_messages(report) if args.discord else report, ensure_ascii=False, allow_nan=False))
 
